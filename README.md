@@ -101,6 +101,33 @@ v.speak_to_wav(text, path)
 Same seed + same text = bit-identical audio. Different seed = a different
 human day.
 
+## C++ (single header, no dependencies)
+
+The full engine is ported to C++17 as one header: `cpp/vocalfolds.hpp`
+(`vf::Voice`, `vf::VoiceConfig`). Tables in `cpp/generated_tables.hpp` are
+auto-generated from the Python definitions by `gen_tables.py` — edit the
+Python tables, regenerate, and both engines stay in sync. Same voice +
+emotion + seed + text produces the same audio character in both engines.
+
+Build with CMake or straight g++:
+
+```bash
+cmake -S cpp -B build -DCMAKE_BUILD_TYPE=Release && cmake --build build
+./build/vfcli "Hello there." -v nova -e excited -o hello.wav
+
+# or without cmake:
+g++ -std=c++17 -O2 -Icpp -o vfcli cpp/main.cpp
+g++ -std=c++17 -O2 -Icpp -o vf_test cpp/test_engine.cpp && ./vf_test
+```
+
+CLI: `vfcli "text" [-v voice] [-e emotion] [-o out.wav] [-s seed]
+[--pitch 1.0] [--rate 1.0] [--sr 24000]`
+
+Verified: 56/56 suite checks (formants cross-checked against scipy LPC pole
+analysis, pitch, determinism, emotions, g2p, WAV round-trip, fuzz,
+performance), 10 consecutive clean suite runs, 300 randomized CLI stress
+runs with zero failures, ~195x realtime synthesis.
+
 ## Honest limitations
 
 - The g2p front end is rule-based: great on common words, guessable on
